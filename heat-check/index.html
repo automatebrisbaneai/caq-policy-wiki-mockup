@@ -143,21 +143,13 @@ footer{border-top:2px solid var(--maroon);margin-top:24px;padding-top:12px;font-
 
     <section class="card" id="settings-card">
       <h2>Your lawn</h2>
-      <p class="lead small">Set once for your club. This phone remembers it.</p>
+      <p class="lead small">Set for your club. This phone remembers it.</p>
       <fieldset><legend>Shade to sit in beside the lawn?</legend>
         <div class="seg"><label><input type="radio" name="shade" value="1"> Yes</label><label><input type="radio" name="shade" value="0"> No</label></div>
       </fieldset>
       <fieldset><legend>Are most players today 75 or over?</legend>
         <div class="seg"><label><input type="radio" name="older" value="1"> Yes</label><label><input type="radio" name="older" value="0"> No</label></div>
       </fieldset>
-      <h3 id="reading-h">Thermometer at the lawn (optional)</h3>
-      <p class="small">Read it in the shade beside the lawn, about chest height. Your reading replaces the forecast for now.</p>
-      <div class="reading">
-        <div><label for="r-t">Temperature (°C)</label><input id="r-t" type="number" inputmode="decimal" step="0.1" min="0" max="55"></div>
-        <div><label for="r-rh">Humidity (%)</label><input id="r-rh" type="number" inputmode="numeric" step="1" min="1" max="100"></div>
-      </div>
-      <div class="btns"><button class="btn-primary" id="r-use" type="button">Use my reading</button><button class="btn-secondary" id="r-clear" type="button">Clear</button></div>
-      <p class="msg" id="r-msg" role="alert"></p>
     </section>
 
     <section class="card" id="sources-card">
@@ -310,13 +302,13 @@ var HeatLogic = (function (T) {
     return h < 12 ? h + " am" : (h - 12) + " pm";
   }
 
-  var MAIN = { green: "Play as normal.", yellow: "Play with breaks.", orange: "Short games only.", red: "Stop play.", none: "No reading. Use a thermometer." };
+  var MAIN = { green: "Play as normal.", yellow: "Play with breaks.", orange: "Short games only.", red: "Stop play.", none: "No weather reading. Try again soon." };
   var DO = {
     green: ["Drink water. Wear a hat and sunscreen.", "Rest in the shade between games."],
     yellow: ["Every 45 minutes, a 15 minute break in the shade.", "Drink water at every break.", "Hats, sunscreen, cool wet towels."],
     orange: ["Short games, with breaks in the shade.", "Play early or late in the day.", "Cool wet towels on necks. Plenty of water.", "One person watches players for signs of heat illness."],
     red: ["Stop play now.", "Move everyone to shade or a cool room.", "Water and cool towels. Watch for signs of heat illness."],
-    none: ["Type a thermometer and humidity reading below.", "Until then, treat it as hot: breaks in the shade and water."]
+    none: ["The weather could not be read. Reload the page in a few minutes.", "Until then, treat it as hot: breaks in the shade and water."]
   };
 
   // nowBand: band now. hours: [{time, band}] for the rest of the playing day, in order.
@@ -510,7 +502,7 @@ if (typeof module !== "undefined") module.exports = HeatLogic;
     switch (key) {
       case "air": return o.reading ? "From your thermometer at the lawn (" + o.reading.t + " °C)." : "Air temperature in the shade, from " + esc(o.nowFrom || "the forecast") + ".";
       case "humidity": return "Damp air stops sweat drying, so the body cools less. Humidity above 50% adds heat; below it can take a little away. " + (o.reading && !o.reading.rhTyped ? "Humidity worked out from the forecast's moisture at your temperature. " : "") + "Size from the Sports Medicine Australia croquet heat model (ISO 7933).";
-      case "lawn": return "Forecasts are for open ground, not the lawn. A Ballarat study found the air over sports surfaces 2.4 °C warmer than the nearest weather station (Gonsalves and Fortington, 2022). A thermometer reading at the lawn removes this piece.";
+      case "lawn": return "Forecasts are for open ground, not the lawn. A Ballarat study found the air over sports surfaces 2.4 °C warmer than the nearest weather station (Gonsalves and Fortington, 2022).";
       case "sun": return "Sun on the players, from the forecast sunshine and how high the sun is, worked out the same way as the SMA Sports Heat Tool. Less under cloud, none at night.";
       case "shade": return "Players can sit in shade between turns. CAQ choice: counted as a quarter of the time out of the sun. No study has measured this for croquet.";
       case "breeze": return "Wind at player height (" + o.now.v.toFixed(1) + " m/s) helps sweat dry and carries heat away. Still air takes nothing away. In very hot air a breeze can add heat. Same heat model.";
@@ -614,20 +606,6 @@ if (typeof module !== "undefined") module.exports = HeatLogic;
       i.addEventListener("change", function () { state.settings[n] = i.value === "1"; save(); render(); });
     });
   });
-  $("r-use").addEventListener("click", function () {
-    var t = parseFloat($("r-t").value), rh = parseFloat($("r-rh").value), msg = $("r-msg");
-    msg.textContent = "";
-    if (!club()) { msg.textContent = "Pick your club first."; return; }
-    if (!(t >= 5 && t <= 55)) { msg.textContent = "Type the temperature in degrees, for example 31.5."; return; }
-    if ($("r-rh").value !== "" && !(rh >= 1 && rh <= 100)) { msg.textContent = "Humidity is a number from 1 to 100."; return; }
-    var srcs = state.weather ? state.weather.sources.filter(function (s) { return !s.failed; }) : [];
-    if ($("r-rh").value === "" && !srcs.length) { msg.textContent = "No forecast to work out the humidity. Type the humidity too."; return; }
-    var now = new Date();
-    state.reading = { t: t, rh: $("r-rh").value === "" ? null : rh, time: now.toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }) };
-    render();
-    $("answer").scrollIntoView({ behavior: "smooth", block: "start" });
-  });
-  $("r-clear").addEventListener("click", function () { state.reading = null; $("r-t").value = ""; $("r-rh").value = ""; $("r-msg").textContent = ""; render(); });
 
   window.HeatPage = { state: state, render: render, setWeather: function (w) { state.weather = w; render(); } };
   fillClubs();
