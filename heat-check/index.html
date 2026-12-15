@@ -365,7 +365,7 @@ if (typeof module !== "undefined") module.exports = HeatLogic;
 
   function load() {
     try { var s = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { s = {}; }
-    return { club: s.club || "", sun: true, shade: !!s.shade, older: !!s.older };
+    return { club: s.club || "", sun: true, shade: s.shade === true, older: s.older !== false };
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state.settings)); } catch (e) {} }
   function $(id) { return document.getElementById(id); }
