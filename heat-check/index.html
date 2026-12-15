@@ -254,7 +254,8 @@ var HeatLogic = (function (T) {
     var hLawn = heat(t2, o.rh, 0, still);
     var hSun = heat(t2, o.rh, d, still);
     var hShade = heat(t2, o.rh, dEff, still);
-    var hWind = heat(t2, o.rh, dEff, v);
+    // Breeze counts half (Wade 15 Dec 2026, D-2602): lawns are often sheltered from the forecast wind.
+    var hWind = hShade + 0.5 * (heat(t2, o.rh, dEff, v) - hShade);
     var age = o.older ? T.age_c : 0;
     var steps = [["air", o.t, true], ["humidity", hHum, true], ["lawn", hLawn, !o.fromLawn],
       ["sun", hSun, !!o.unshaded], ["shade", hShade, !!(o.unshaded && o.shadeNear)],
