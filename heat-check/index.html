@@ -327,7 +327,7 @@ var HeatLogic = (function (T) {
     return "red";
   }
 
-  // Same moisture, new temperature: humidity at the lawn when only the temperature was typed.
+  // Same water in the air, new temperature: the humidity there. Used for the warmer lawn, and when only a temperature was typed.
   function rhAt(t, rhFrom, tFrom) {
     function es(x) { return 0.6105 * Math.exp(17.27 * x / (x + 237.3)); }
     return Math.max(1, Math.min(100, rhFrom * es(tFrom) / es(t)));
@@ -476,7 +476,7 @@ if (typeof module !== "undefined") module.exports = HeatLogic;
   function load() {
     try { var s = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { s = {}; }
     var link = linkClub(), other = link && link !== s.club;  // another club by link: the careful answers
-    return { club: link || s.club || "", sun: true, shade: !other && s.shade === true, older: other || s.older !== false };
+    return { club: link || s.club || "", sun: true, shade: !other && s.shade === true, older: other || s.older !== false, picked: (!other && s.picked) || "" };
   }
   // A club named in the link picks that club first (a logged-in member sees their
   // own club, and can still change it). myCroquet's link sends ?club=<name> or #club-<name-with-dashes>.
@@ -503,9 +503,12 @@ if (typeof module !== "undefined") module.exports = HeatLogic;
       sel.appendChild(og);
     });
     sel.value = state.settings.club;
-    sel.addEventListener("change", function () { picks++; $("club-say").textContent = ""; setClub(sel.value); });
+    sel.addEventListener("change", function () { picks++; $("club-say").textContent = ""; setClub(sel.value); keepToday(); });
   }
   var picks = 0;  // goes up each time the person picks, so a late answer never changes their pick
+  // A club the person picks stays for that day, on this device only. The next day a member's own club comes first again.
+  function today() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function keepToday() { state.settings.picked = state.settings.club ? today() : ""; save(); }
   function setClub(name) {
     $("club").value = name;
     if (name === state.settings.club) return;
@@ -516,6 +519,7 @@ if (typeof module !== "undefined") module.exports = HeatLogic;
   // Signed in to myCroquet: open on the member's own club. myCroquet answers only pages on croquetqld.org.
   // Only the club is used. Signed out, no answer or an unknown club: the page stays as it is.
   function askMyClub() {
+    if (state.settings.club && state.settings.picked === today()) return;
     if (linkClub() || !/(^|\.)croquetqld\.org$/.test(location.hostname) || typeof fetch === "undefined") return;
     var mine = picks;
     fetch("https://my.croquetqld.org/api/auth/me", { credentials: "include", cache: "no-store" })
@@ -538,7 +542,7 @@ if (typeof module !== "undefined") module.exports = HeatLogic;
       btn.disabled = true; say.textContent = "Finding your nearest club.";
       navigator.geolocation.getCurrentPosition(function (p) {
         var n = L.nearest(CLUBS, p.coords.latitude, p.coords.longitude), km = Math.round(n.km);
-        if (picks === mine) setClub(n.club.name);
+        if (picks === mine) { setClub(n.club.name); keepToday(); }
         done("Nearest club: " + n.club.name + ", " + (km < 1 ? "less than 1" : "about " + km) + " km away.");
       }, function () { done("We could not get your location. Pick your club from the list."); },
       { timeout: 15000, maximumAge: 60000 });
@@ -696,7 +700,7 @@ if (typeof module !== "undefined") module.exports = HeatLogic;
     switch (key) {
       case "air": return o.reading ? "From your thermometer at the lawn (" + o.reading.t + " °C)." : "Air temperature in the shade, from " + esc(o.nowFrom || "the forecast") + ".";
       case "humidity": return "Damp air stops sweat drying, so the body cools less. Humidity above 50% adds heat; below it can take a little away. " + (o.reading && !o.reading.rhTyped ? "Humidity worked out from the forecast's moisture at your temperature. " : "") + "Size from the Sports Medicine Australia croquet heat model (ISO 7933).";
-      case "lawn": return "Forecasts are for open ground, not the lawn. A Ballarat study found the air over sports surfaces 2.4 °C warmer than the nearest weather station (Gonsalves and Fortington, 2022).";
+      case "lawn": return "Forecasts are for open ground, not the lawn. A Ballarat study found the air over sports surfaces 2.4 °C warmer than the nearest weather station (Gonsalves and Fortington, 2022). The lawn is warmer but the air holds the same water, so the degrees added here can change with the humidity.";
       case "sun": return "Sun on the players, from the forecast sunshine and how high the sun is, worked out the same way as the SMA Sports Heat Tool. Less under cloud, none at night.";
       case "shade": return "Players can sit in shade between turns. CAQ choice: counted as a quarter of the time out of the sun. No study has measured this for croquet.";
       case "breeze": return "Wind at player height (" + o.now.v.toFixed(1) + " m/s) helps sweat dry and carries heat away. Still air takes nothing away. In very hot air a breeze can add heat. Same heat model.";
