@@ -342,13 +342,14 @@ var HeatLogic = (function (T) {
     var d = o.unshaded ? sunDmrt(o.alt, o.dni) : 0;
     var dEff = (o.unshaded && o.shadeNear) ? d * (1 - T.shade_fraction) : d;
     var v = bodyWind(o.windKmh), still = T.ref_v;
-    var t2 = o.t + lawn;
+    // The lawn is warmer but has the same water in the air, so its humidity is lower than the forecast's.
+    var t2 = o.t + lawn, rh2 = lawn ? rhAt(t2, o.rh, o.t) : o.rh;
     var hHum = heat(o.t, o.rh, 0, still);
-    var hLawn = heat(t2, o.rh, 0, still);
-    var hSun = heat(t2, o.rh, d, still);
-    var hShade = heat(t2, o.rh, dEff, still);
+    var hLawn = heat(t2, rh2, 0, still);
+    var hSun = heat(t2, rh2, d, still);
+    var hShade = heat(t2, rh2, dEff, still);
     // Breeze counts half: lawns are often sheltered from the forecast wind.
-    var hWind = hShade + 0.5 * (heat(t2, o.rh, dEff, v) - hShade);
+    var hWind = hShade + 0.5 * (heat(t2, rh2, dEff, v) - hShade);
     var age = o.older ? T.age_c : 0;
     var steps = [["air", o.t, true], ["humidity", hHum, true], ["lawn", hLawn, !o.fromLawn],
       ["sun", hSun, !!o.unshaded], ["shade", hShade, !!(o.unshaded && o.shadeNear)],
